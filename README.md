@@ -4,10 +4,21 @@
 
 ## Скачать
 
-- [APK последней версии](https://github.com/NLCodeTeam/quran-core-words/releases/latest/download/QuranCoreWords.apk)
+- [APK последней версии для Android и Android TV](https://github.com/NLCodeTeam/quran-core-words/releases/latest/download/QuranCoreWords.apk)
+- [MSI-установщик для Windows](https://github.com/NLCodeTeam/quran-core-words/releases/latest/download/QuranCoreWords-Windows.msi)
 - [Все релизы](https://github.com/NLCodeTeam/quran-core-words/releases)
 
 APK предназначен для Android 8.0 и новее. Это debug-сборка для прямой установки: Android может запросить разрешение на установку приложений из неизвестных источников. На Android TV используется тот же APK.
+
+## Скриншоты
+
+| Главная | Словарь | Обучение |
+|---|---|---|
+| <img src="docs/screenshots/01-home.png" alt="Главная" width="280"> | <img src="docs/screenshots/02-catalog.png" alt="Словарь" width="280"> | <img src="docs/screenshots/03-study.png" alt="Обучение" width="280"> |
+
+| Опрос | 99 имён Аллаха |
+|---|---|
+| <img src="docs/screenshots/04-quiz.png" alt="Опрос" width="280"> | <img src="docs/screenshots/05-names.png" alt="99 имён Аллаха" width="280"> |
 
 ## Возможности
 
@@ -63,7 +74,7 @@ APK появится в `composeApp/build/outputs/apk/debug/composeApp-debug.apk
 ./gradlew :composeApp:run
 ```
 
-Установочный Windows-пакет собирается на Windows через задачи Compose Desktop `packageMsi` или `packageExe`.
+Установочный Windows-пакет собирается на Windows через задачи Compose Desktop `packageMsi` или `packageExe`. На GitHub MSI собирается workflow **Windows build**: вручную через Actions или автоматически при публикации тега `v*`.
 
 ### iOS
 

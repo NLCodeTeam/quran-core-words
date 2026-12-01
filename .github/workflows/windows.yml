@@ -43,4 +43,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           files=(composeApp/build/compose/binaries/main/msi/*.msi)
-          gh release upload "${GITHUB_REF_NAME}" "${files[0]}#QuranCoreWords-Windows.msi" --clobber
+          cp "${files[0]}" QuranCoreWords-Windows.msi
+          gh release upload "${GITHUB_REF_NAME}" QuranCoreWords-Windows.msi --clobber
