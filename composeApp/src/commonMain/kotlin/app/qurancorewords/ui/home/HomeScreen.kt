@@ -33,6 +33,7 @@ fun HomeScreen(
     container: AppContainer,
     onStartStudy: () -> Unit,
     onStartQuiz: () -> Unit,
+    onOpenStatistics: () -> Unit,
 ) {
     val viewModel = androidx.lifecycle.viewmodel.compose.viewModel { HomeViewModel(container) }
     val state by viewModel.uiState.collectAsState()
@@ -120,6 +121,12 @@ fun HomeScreen(
             ) {
                 Text("Опрос", fontSize = 20.sp, textAlign = TextAlign.Center)
             }
+        }
+        QcwButton(
+            onClick = onOpenStatistics,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        ) {
+            Text("Статистика и серия", fontSize = 18.sp)
         }
     }
 }

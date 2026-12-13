@@ -28,3 +28,6 @@ data class WordReferences(val wordId: Int)
 
 @Serializable
 data object Names
+
+@Serializable
+data object Statistics

@@ -14,6 +14,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +41,12 @@ fun SettingsScreen(
     val viewModel = androidx.lifecycle.viewmodel.compose.viewModel { SettingsViewModel(container) }
     val settings by viewModel.settings.collectAsState()
     var showResetDialog by remember { mutableStateOf(false) }
+    var showTimeDialog by remember { mutableStateOf(false) }
+    var reminderHour by remember { mutableStateOf("20") }
+    var reminderMinute by remember { mutableStateOf("00") }
+    val permissionDenied by viewModel.permissionDenied.collectAsState()
+    val backupMessage by viewModel.backupMessage.collectAsState()
+    val pendingImport by viewModel.pendingImport.collectAsState()
 
     Column(
         modifier = Modifier
@@ -110,6 +117,56 @@ fun SettingsScreen(
             }
         }
 
+        if (!container.isTv && !container.isDesktopPlatform) {
+            Text(
+                text = "Ежедневные напоминания",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+            )
+            FilterChip(
+                selected = settings.remindersEnabled,
+                onClick = { viewModel.setRemindersEnabled(!settings.remindersEnabled) },
+                label = { Text(if (settings.remindersEnabled) "Напоминания включены" else "Включить напоминания") },
+            )
+            QcwButton(
+                onClick = {
+                    reminderHour = settings.reminderHour.toString()
+                    reminderMinute = settings.reminderMinute.toString().padStart(2, '0')
+                    showTimeDialog = true
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+                Text("Время: ${settings.reminderHour.toString().padStart(2, '0')}:${settings.reminderMinute.toString().padStart(2, '0')}")
+            }
+            if (permissionDenied) {
+                Text(
+                    text = "Разрешите уведомления в настройках системы",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+
+        QcwButton(
+            onClick = viewModel::exportBackup,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        ) {
+            Text("Экспортировать прогресс", fontSize = 16.sp)
+        }
+        QcwButton(
+            onClick = viewModel::importBackup,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            Text("Импортировать прогресс", fontSize = 16.sp)
+        }
+        backupMessage?.let {
+            Text(
+                text = it,
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
         QcwButton(
@@ -136,6 +193,58 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.padding(bottom = 32.dp))
+    }
+
+    if (pendingImport != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.pendingImport.value = null },
+            title = { Text("Восстановить прогресс?") },
+            text = { Text("Текущий прогресс, статистика, настройки обучения и выученные имена будут заменены.") },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmImport) { Text("Восстановить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.pendingImport.value = null }) { Text("Отмена") }
+            },
+        )
+    }
+
+    if (showTimeDialog) {
+        AlertDialog(
+            onDismissRequest = { showTimeDialog = false },
+            title = { Text("Время напоминания") },
+            text = {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = reminderHour,
+                        onValueChange = { reminderHour = it.filter(Char::isDigit).take(2) },
+                        label = { Text("Часы") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = reminderMinute,
+                        onValueChange = { reminderMinute = it.filter(Char::isDigit).take(2) },
+                        label = { Text("Минуты") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val hour = reminderHour.toIntOrNull()
+                    val minute = reminderMinute.toIntOrNull()
+                    if (hour != null && minute != null && hour in 0..23 && minute in 0..59) {
+                        viewModel.setReminderTime(hour, minute)
+                        showTimeDialog = false
+                    }
+                }) {
+                    Text("Сохранить")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimeDialog = false }) { Text("Отмена") }
+            },
+        )
     }
 
     if (showResetDialog) {

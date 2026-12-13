@@ -55,6 +55,12 @@ class NamesRepository(
         }
     }
 
+    suspend fun replaceLearned(ids: Set<Int>) {
+        dataStore.edit { preferences ->
+            preferences[learnedNamesKey] = ids.sorted().joinToString(",")
+        }
+    }
+
     suspend fun setLearned(id: Int, learned: Boolean) {
         dataStore.edit { preferences ->
             val current = preferences[learnedNamesKey]

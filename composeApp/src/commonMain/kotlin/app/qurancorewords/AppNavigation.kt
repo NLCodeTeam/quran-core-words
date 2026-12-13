@@ -13,6 +13,7 @@ import app.qurancorewords.ui.names.NamesScreen
 import app.qurancorewords.ui.quiz.QuizScreen
 import app.qurancorewords.ui.settings.AboutScreen
 import app.qurancorewords.ui.settings.SettingsScreen
+import app.qurancorewords.ui.statistics.StatisticsScreen
 import app.qurancorewords.ui.study.StudyScreen
 
 @Composable
@@ -23,6 +24,7 @@ fun AppNavigation(navController: NavHostController, container: AppContainer) {
                 container = container,
                 onStartStudy = { navController.navigate(Study) },
                 onStartQuiz = { navController.navigate(Quiz) },
+                onOpenStatistics = { navController.navigate(Statistics) },
             )
         }
         composable<Study> {
@@ -42,6 +44,9 @@ fun AppNavigation(navController: NavHostController, container: AppContainer) {
         }
         composable<Names> {
             NamesScreen(container = container)
+        }
+        composable<Statistics> {
+            StatisticsScreen(container = container)
         }
         composable<WordDetail> { backStackEntry ->
             WordDetailScreen(

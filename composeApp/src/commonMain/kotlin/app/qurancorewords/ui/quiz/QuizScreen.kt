@@ -1,5 +1,6 @@
 package app.qurancorewords.ui.quiz
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,6 +38,15 @@ fun QuizScreen(container: AppContainer) {
     val viewModel = androidx.lifecycle.viewmodel.compose.viewModel { QuizViewModel(container) }
     val state by viewModel.uiState.collectAsState()
     val largeMode = container.isTv || container.isDesktopPlatform
+
+    DisposableEffect(Unit) {
+        onDispose { viewModel.stopAudio() }
+    }
+    LaunchedEffect(state.currentIndex, state.started, state.finished, state.topic) {
+        if (state.started && !state.finished && state.topic == QuizTopic.LISTENING) {
+            viewModel.playAudio()
+        }
+    }
 
     when {
         state.loading -> Column(
@@ -61,6 +72,7 @@ fun QuizScreen(container: AppContainer) {
             largeMode = largeMode,
             onSelectAnswer = viewModel::selectAnswer,
             onSubmit = viewModel::submitAnswer,
+            onPlayAudio = viewModel::playAudio,
         )
     }
 }
@@ -105,7 +117,7 @@ private fun QuizStartScreen(
             style = MaterialTheme.typography.titleMedium,
         )
         Row(
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             QuizTopic.entries.forEach { topic ->
@@ -152,6 +164,7 @@ private fun QuizQuestionContent(
     largeMode: Boolean,
     onSelectAnswer: (String) -> Unit,
     onSubmit: () -> Unit,
+    onPlayAudio: () -> Unit,
 ) {
     val question = state.currentQuestion ?: return
     val scrollState = rememberScrollState()
@@ -185,6 +198,7 @@ private fun QuizQuestionContent(
                     "Выберите арабское слово"
                 }
                 QuizQuestionType.TRUE_FALSE -> "Верна ли эта пара?"
+                QuizQuestionType.AUDIO_TO_ARABIC -> "Выберите слово по аудио"
             },
             modifier = Modifier.padding(top = 20.dp),
             style = MaterialTheme.typography.headlineSmall,
@@ -220,6 +234,18 @@ private fun QuizQuestionContent(
                             textAlign = TextAlign.Center,
                         )
                     }
+                    QuizQuestionType.AUDIO_TO_ARABIC -> {
+                        QcwButton(onClick = onPlayAudio) {
+                            Text("Прослушать снова", fontSize = 18.sp)
+                        }
+                        if (state.audioError) {
+                            Text(
+                                text = "Не удалось воспроизвести аудио",
+                                modifier = Modifier.padding(top = 8.dp),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -244,7 +270,7 @@ private fun QuizQuestionContent(
                 ),
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             ) {
-                if (question.type == QuizQuestionType.RUSSIAN_TO_ARABIC) {
+                if (question.type == QuizQuestionType.RUSSIAN_TO_ARABIC || question.type == QuizQuestionType.AUDIO_TO_ARABIC) {
                     ArabicText(option, fontSize = 28.sp)
                 } else {
                     Text(option, fontSize = 17.sp, textAlign = TextAlign.Center)

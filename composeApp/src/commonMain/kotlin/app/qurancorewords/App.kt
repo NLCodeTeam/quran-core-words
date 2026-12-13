@@ -68,6 +68,11 @@ fun App(container: AppContainer) {
     LaunchedEffect(Unit) {
         container.wordRepository.ensureImported()
     }
+    LaunchedEffect(settings.remindersEnabled, settings.reminderHour, settings.reminderMinute) {
+        if (settings.remindersEnabled) {
+            container.reminderScheduler.scheduleDaily(settings.reminderHour, settings.reminderMinute)
+        }
+    }
 
     QcwTheme(themeMode = settings.theme) {
         androidx.compose.material3.Surface(
@@ -114,6 +119,7 @@ private fun AppScaffold(container: AppContainer) {
         currentDestination?.hasRoute(WordDetail::class) == true -> "Слово"
         currentDestination?.hasRoute(WordReferences::class) == true -> "Аяты со словом"
         currentDestination?.hasRoute(Names::class) == true -> "99 имён Аллаха"
+        currentDestination?.hasRoute(Statistics::class) == true -> "Статистика"
         currentDestination?.hasRoute(About::class) == true -> "О приложении"
         else -> ""
     }

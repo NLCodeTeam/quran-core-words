@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -59,4 +60,18 @@ interface WordDao {
 
     @Query("DELETE FROM daily_stat")
     suspend fun clearDailyStats()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertProgress(progress: List<WordProgressEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDailyStats(stats: List<DailyStatEntity>)
+
+    @Transaction
+    suspend fun restoreProgress(progress: List<WordProgressEntity>, stats: List<DailyStatEntity>) {
+        clearProgress()
+        clearDailyStats()
+        insertProgress(progress)
+        insertDailyStats(stats)
+    }
 }

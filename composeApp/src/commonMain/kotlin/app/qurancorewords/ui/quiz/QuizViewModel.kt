@@ -11,18 +11,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+import quran_core_words.composeapp.generated.resources.Res
 
 private const val QUESTION_COUNT = 20
 
 enum class QuizTopic(val label: String) {
     WORDS("500 слов"),
     NAMES("99 имён"),
+    LISTENING("Аудио → слово"),
 }
 
 enum class QuizQuestionType {
     ARABIC_TO_RUSSIAN,
     RUSSIAN_TO_ARABIC,
     TRUE_FALSE,
+    AUDIO_TO_ARABIC,
 }
 
 data class QuizItem(
@@ -55,6 +58,7 @@ data class QuizUiState(
     val selectedAnswer: String? = null,
     val answers: List<QuizAnswer> = emptyList(),
     val finished: Boolean = false,
+    val audioError: Boolean = false,
 ) {
     val currentQuestion: QuizQuestion? = questions.getOrNull(currentIndex)
     val score: Int = answers.count { it.isCorrect }
@@ -98,6 +102,7 @@ class QuizViewModel(private val container: AppContainer) : ViewModel() {
             QuizQuestionType.ARABIC_TO_RUSSIAN -> question.item.russian
             QuizQuestionType.RUSSIAN_TO_ARABIC -> question.item.arabic
             QuizQuestionType.TRUE_FALSE -> if (question.expectedBoolean == true) "Верно" else "Неверно"
+            QuizQuestionType.AUDIO_TO_ARABIC -> question.item.arabic
         }
         val isCorrect = answer == correctAnswer
         val result = QuizAnswer(question, answer, correctAnswer, isCorrect)
@@ -107,6 +112,7 @@ class QuizViewModel(private val container: AppContainer) : ViewModel() {
             it.copy(
                 currentIndex = if (isLast) it.currentIndex else it.currentIndex + 1,
                 selectedAnswer = null,
+                audioError = false,
                 answers = it.answers + result,
                 finished = isLast,
             )
@@ -118,11 +124,15 @@ class QuizViewModel(private val container: AppContainer) : ViewModel() {
         val items = items(topic)
         if (items.size < QUESTION_COUNT) return
         val random = Random.Default
-        val questionTypes = buildList {
-            repeat(8) { add(QuizQuestionType.ARABIC_TO_RUSSIAN) }
-            repeat(8) { add(QuizQuestionType.RUSSIAN_TO_ARABIC) }
-            repeat(4) { add(QuizQuestionType.TRUE_FALSE) }
-        }.shuffled(random)
+        val questionTypes = if (topic == QuizTopic.LISTENING) {
+            List(QUESTION_COUNT) { QuizQuestionType.AUDIO_TO_ARABIC }
+        } else {
+            buildList {
+                repeat(8) { add(QuizQuestionType.ARABIC_TO_RUSSIAN) }
+                repeat(8) { add(QuizQuestionType.RUSSIAN_TO_ARABIC) }
+                repeat(4) { add(QuizQuestionType.TRUE_FALSE) }
+            }.shuffled(random)
+        }
         val selectedItems = items.shuffled(random).take(QUESTION_COUNT)
         val questions = selectedItems.zip(questionTypes) { item, type ->
             createQuestion(item, type, random, items)
@@ -147,8 +157,26 @@ class QuizViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun playAudio() {
+        val id = _uiState.value.currentQuestion?.item?.id ?: return
+        viewModelScope.launch {
+            try {
+                val bytes = Res.readBytes("files/audio/word_${id.toString().padStart(3, '0')}.wav")
+                container.audioPlayer.play(bytes) {
+                    _uiState.update { it.copy(audioError = true) }
+                }
+            } catch (_: Exception) {
+                _uiState.update { it.copy(audioError = true) }
+            }
+        }
+    }
+
+    fun stopAudio() {
+        container.audioPlayer.stop()
+    }
+
     private fun items(topic: QuizTopic): List<QuizItem> = when (topic) {
-        QuizTopic.WORDS -> words
+        QuizTopic.WORDS, QuizTopic.LISTENING -> words
         QuizTopic.NAMES -> names
     }
 
@@ -163,7 +191,7 @@ class QuizViewModel(private val container: AppContainer) : ViewModel() {
             type = type,
             options = russianOptions(item, items, random),
         )
-        QuizQuestionType.RUSSIAN_TO_ARABIC -> QuizQuestion(
+        QuizQuestionType.RUSSIAN_TO_ARABIC, QuizQuestionType.AUDIO_TO_ARABIC -> QuizQuestion(
             item = item,
             type = type,
             options = arabicOptions(item, items, random),

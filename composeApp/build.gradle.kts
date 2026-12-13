@@ -62,6 +62,7 @@ kotlin {
             dependencies {
                 implementation(compose.preview)
                 implementation(libs.androidx.activity)
+                implementation(libs.androidx.workmanager)
                 implementation(libs.androidx.sqlite.bundled)
             }
         }
@@ -86,8 +87,8 @@ android {
         applicationId = "app.qurancorewords"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildTypes {
@@ -116,7 +117,7 @@ compose {
             nativeDistributions {
                 targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe)
                 packageName = "QuranCoreWords"
-                packageVersion = "1.0.0"
+                packageVersion = "1.1.0"
             }
         }
     }

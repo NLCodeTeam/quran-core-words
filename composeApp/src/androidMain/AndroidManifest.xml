@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature
         android:name="android.software.leanback"
@@ -9,6 +10,7 @@
         android:required="false" />
 
     <application
+        android:name=".platform.QcwApplication"
         android:allowBackup="true"
         android:banner="@drawable/qcw_banner"
         android:icon="@mipmap/ic_launcher"

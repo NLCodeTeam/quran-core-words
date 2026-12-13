@@ -6,6 +6,8 @@ import app.qurancorewords.data.db.DailyStatEntity
 import app.qurancorewords.data.db.WordEntity
 import app.qurancorewords.data.db.WordProgressEntity
 import app.qurancorewords.domain.Grade
+import app.qurancorewords.domain.DayLoad
+import app.qurancorewords.domain.LearningStatistics
 import app.qurancorewords.domain.QuranVerseReference
 import app.qurancorewords.domain.SrsScheduler
 import app.qurancorewords.domain.SrsState
@@ -19,6 +21,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import quran_core_words.composeapp.generated.resources.Res
 import kotlin.time.ExperimentalTime
@@ -151,6 +157,95 @@ class WordRepository(
                 newIntroduced = stat.newIntroduced + if (wasNew) 1 else 0,
                 reviewed = stat.reviewed + 1,
             )
+        )
+    }
+
+    suspend fun backupSnapshot(): BackupWordData = BackupWordData(
+        progress = dao.observeAllProgress().first().map {
+            BackupProgress(
+                wordId = it.wordId,
+                repetitions = it.repetitions,
+                easiness = it.easiness,
+                intervalDays = it.intervalDays,
+                dueAt = it.dueAt,
+                lastReviewedAt = it.lastReviewedAt,
+                lapses = it.lapses,
+            )
+        },
+        dailyStats = dao.observeDailyStats().first().map {
+            BackupDailyStat(it.date, it.newIntroduced, it.reviewed)
+        },
+    )
+
+    suspend fun restoreBackup(backup: BackupWordData) {
+        dao.restoreProgress(
+            backup.progress.map {
+                WordProgressEntity(
+                    wordId = it.wordId,
+                    repetitions = it.repetitions,
+                    easiness = it.easiness,
+                    intervalDays = it.intervalDays,
+                    dueAt = it.dueAt,
+                    lastReviewedAt = it.lastReviewedAt,
+                    lapses = it.lapses,
+                )
+            },
+            backup.dailyStats.map { DailyStatEntity(it.date, it.newIntroduced, it.reviewed) },
+        )
+    }
+
+    @OptIn(ExperimentalTime::class)
+    suspend fun statistics(): LearningStatistics {
+        val stats = dao.observeDailyStats().first()
+        val progress = dao.observeAllProgress().first()
+        val zone = TimeZone.currentSystemDefault()
+        val today = kotlin.time.Instant.fromEpochMilliseconds(now())
+            .toLocalDateTime(zone).date
+        val activeDates = stats.filter { it.reviewed > 0 }.mapNotNull {
+            runCatching { LocalDate.parse(it.date) }.getOrNull()
+        }.distinct().sorted()
+        val activeSet = activeDates.toSet()
+
+        var cursor = today
+        if (cursor !in activeSet) cursor = cursor.minus(DatePeriod(days = 1))
+        var currentStreak = 0
+        while (cursor in activeSet) {
+            currentStreak++
+            cursor = cursor.minus(DatePeriod(days = 1))
+        }
+
+        var bestStreak = 0
+        var runningStreak = 0
+        var previous: LocalDate? = null
+        activeDates.forEach { date ->
+            runningStreak = if (previous?.plus(DatePeriod(days = 1)) == date) runningStreak + 1 else 1
+            bestStreak = maxOf(bestStreak, runningStreak)
+            previous = date
+        }
+
+        val statsByDate = stats.associateBy { it.date }
+        val activity = (6 downTo 0).map { offset ->
+            val date = today.minus(DatePeriod(days = offset))
+            DayLoad(date, statsByDate[date.toString()]?.reviewed ?: 0)
+        }
+        val dueDates = progress.map {
+            kotlin.time.Instant.fromEpochMilliseconds(it.dueAt).toLocalDateTime(zone).date
+        }
+        val forecast = (0..6).map { offset ->
+            val date = today.plus(DatePeriod(days = offset))
+            val count = if (offset == 0) {
+                dueDates.count { it <= date }
+            } else {
+                dueDates.count { it == date }
+            }
+            DayLoad(date, count)
+        }
+        return LearningStatistics(
+            currentStreak = currentStreak,
+            bestStreak = bestStreak,
+            totalReviews = stats.sumOf { it.reviewed },
+            activity = activity,
+            forecast = forecast,
         )
     }
 

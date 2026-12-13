@@ -18,6 +18,9 @@ data class AppSettings(
     val direction: Direction = Direction.ARABIC_TO_RUSSIAN,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val contentVersion: Int = 1,
+    val remindersEnabled: Boolean = false,
+    val reminderHour: Int = 20,
+    val reminderMinute: Int = 0,
 )
 
 class SettingsRepository(private val dataStore: DataStore<Preferences>) {
@@ -28,6 +31,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val direction = stringPreferencesKey("direction")
         val theme = stringPreferencesKey("theme")
         val contentVersion = intPreferencesKey("contentVersion")
+        val remindersEnabled = booleanPreferencesKey("remindersEnabled")
+        val reminderHour = intPreferencesKey("reminderHour")
+        val reminderMinute = intPreferencesKey("reminderMinute")
     }
 
     val settings: Flow<AppSettings> = dataStore.data
@@ -43,6 +49,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                     runCatching { ThemeMode.valueOf(it) }.getOrNull()
                 } ?: ThemeMode.SYSTEM,
                 contentVersion = prefs[Keys.contentVersion] ?: 1,
+                remindersEnabled = prefs[Keys.remindersEnabled] ?: false,
+                reminderHour = prefs[Keys.reminderHour] ?: 20,
+                reminderMinute = prefs[Keys.reminderMinute] ?: 0,
             )
         }
 
@@ -64,5 +73,25 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setContentVersion(value: Int) {
         dataStore.edit { it[Keys.contentVersion] = value }
+    }
+
+    suspend fun setRemindersEnabled(value: Boolean) {
+        dataStore.edit { it[Keys.remindersEnabled] = value }
+    }
+
+    suspend fun setReminderTime(hour: Int, minute: Int) {
+        dataStore.edit {
+            it[Keys.reminderHour] = hour
+            it[Keys.reminderMinute] = minute
+        }
+    }
+
+    suspend fun restoreStudySettings(settings: BackupSettings) {
+        dataStore.edit {
+            it[Keys.sessionSize] = settings.sessionSize
+            it[Keys.dailyNewLimit] = settings.dailyNewLimit
+            it[Keys.direction] = settings.direction.name
+            it[Keys.theme] = settings.theme.name
+        }
     }
 }
