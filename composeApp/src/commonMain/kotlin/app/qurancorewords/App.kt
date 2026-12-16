@@ -120,6 +120,7 @@ private fun AppScaffold(container: AppContainer) {
         currentDestination?.hasRoute(WordReferences::class) == true -> "Аяты со словом"
         currentDestination?.hasRoute(Names::class) == true -> "99 имён Аллаха"
         currentDestination?.hasRoute(Statistics::class) == true -> "Статистика"
+        currentDestination?.hasRoute(CardProgress::class) == true -> "Прогресс карточек"
         currentDestination?.hasRoute(About::class) == true -> "О приложении"
         else -> ""
     }

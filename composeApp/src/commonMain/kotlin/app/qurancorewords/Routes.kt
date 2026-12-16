@@ -31,3 +31,6 @@ data object Names
 
 @Serializable
 data object Statistics
+
+@Serializable
+data object CardProgress

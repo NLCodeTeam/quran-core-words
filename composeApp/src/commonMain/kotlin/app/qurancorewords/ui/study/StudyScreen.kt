@@ -46,7 +46,7 @@ fun StudyScreen(
     ) {
         if (!state.finished && state.started) {
             Text(
-                text = "${minOf(state.graded + 1, state.total)} / ${state.total}",
+                text = "${state.currentIndex + 1} / ${state.total}",
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -125,7 +125,7 @@ fun StudyScreen(
                 QcwButton(
                     onClick = { viewModel.reveal() },
                     requestFocus = largeMode,
-                    focusToken = state.graded,
+                    focusToken = state.currentIndex,
                     modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                 ) {
                     Text("Показать ответ", fontSize = 18.sp)
@@ -156,8 +156,27 @@ fun StudyScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    GradeButton("Хорошо", Grade.GOOD, viewModel, Modifier.weight(1f), requestFocus = largeMode, focusToken = state.graded)
+                    GradeButton("Хорошо", Grade.GOOD, viewModel, Modifier.weight(1f), requestFocus = largeMode, focusToken = state.currentIndex)
                     GradeButton("Легко", Grade.EASY, viewModel, Modifier.weight(1f))
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                QcwButton(
+                    onClick = viewModel::previousWord,
+                    enabled = state.currentIndex > 0,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Назад", fontSize = 18.sp)
+                }
+                QcwButton(
+                    onClick = viewModel::nextWord,
+                    enabled = state.currentIndex < state.total - 1,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Вперёд", fontSize = 18.sp)
                 }
             }
         }

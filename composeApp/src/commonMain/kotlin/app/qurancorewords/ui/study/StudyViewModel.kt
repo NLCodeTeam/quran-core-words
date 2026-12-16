@@ -19,6 +19,7 @@ data class StudyUiState(
     val finished: Boolean = false,
     val total: Int = 0,
     val graded: Int = 0,
+    val currentIndex: Int = 0,
     val currentWord: WordEntry? = null,
     val revealed: Boolean = false,
     val direction: Direction = Direction.ARABIC_TO_RUSSIAN,
@@ -30,7 +31,7 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
     private val _uiState = MutableStateFlow(StudyUiState())
     val uiState: StateFlow<StudyUiState> = _uiState.asStateFlow()
 
-    private val queue = ArrayDeque<Int>()
+    private val history = mutableListOf<Int>()
     private val requeuedAfterAgain = mutableSetOf<Int>()
     private var direction = Direction.ARABIC_TO_RUSSIAN
     private var started = false
@@ -51,18 +52,19 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
             } else {
                 emptyList()
             }
-            queue += due.map { it.id } + fresh.map { it.id }
-            if (queue.isEmpty()) {
+            history += due.map { it.id } + fresh.map { it.id }
+            if (history.isEmpty()) {
                 _uiState.update { it.copy(started = true, finished = true, direction = direction) }
                 return@launch
             }
-            _uiState.update { it.copy(started = true, total = queue.size, direction = direction) }
+            _uiState.update { it.copy(started = true, total = history.size, direction = direction) }
             loadCurrent()
         }
     }
 
     private suspend fun loadCurrent() {
-        val id = queue.first()
+        val state = _uiState.value
+        val id = history[state.currentIndex]
         val word = container.wordRepository.wordEntry(id)
         container.audioPlayer.stop()
         _uiState.update {
@@ -88,6 +90,24 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun previousWord() {
+        val state = _uiState.value
+        if (gradingInProgress || state.currentIndex <= 0) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(currentIndex = it.currentIndex - 1) }
+            loadCurrent()
+        }
+    }
+
+    fun nextWord() {
+        val state = _uiState.value
+        if (gradingInProgress || state.currentIndex >= history.lastIndex) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(currentIndex = it.currentIndex + 1) }
+            loadCurrent()
+        }
+    }
+
     fun grade(grade: Grade) {
         if (gradingInProgress) return
         gradingInProgress = true
@@ -98,17 +118,17 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
                 container.wordRepository.applyGrade(word.id, grade)
                 if (grade == Grade.AGAIN && !requeuedAfterAgain.contains(word.id)) {
                     requeuedAfterAgain.add(word.id)
-                    queue.addLast(word.id)
+                    history.add(word.id)
+                    _uiState.update { it.copy(total = history.size) }
                 }
-                queue.removeFirst()
             }
-            if (queue.isEmpty()) {
+            if (state.currentIndex >= history.lastIndex) {
                 container.audioPlayer.stop()
                 _uiState.update {
                     it.copy(finished = true, graded = it.graded + 1, currentWord = null)
                 }
             } else {
-                _uiState.update { it.copy(graded = it.graded + 1) }
+                _uiState.update { it.copy(graded = it.graded + 1, currentIndex = it.currentIndex + 1) }
                 loadCurrent()
             }
             gradingInProgress = false

@@ -34,6 +34,7 @@ fun HomeScreen(
     onStartStudy: () -> Unit,
     onStartQuiz: () -> Unit,
     onOpenStatistics: () -> Unit,
+    onOpenCardProgress: () -> Unit,
 ) {
     val viewModel = androidx.lifecycle.viewmodel.compose.viewModel { HomeViewModel(container) }
     val state by viewModel.uiState.collectAsState()
@@ -127,6 +128,12 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         ) {
             Text("Статистика и серия", fontSize = 18.sp)
+        }
+        QcwButton(
+            onClick = onOpenCardProgress,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        ) {
+            Text("Карточки и прогресс", fontSize = 18.sp)
         }
     }
 }
