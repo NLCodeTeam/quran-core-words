@@ -56,6 +56,7 @@ data class QuizUiState(
     val questions: List<QuizQuestion> = emptyList(),
     val currentIndex: Int = 0,
     val selectedAnswer: String? = null,
+    val feedback: QuizAnswer? = null,
     val answers: List<QuizAnswer> = emptyList(),
     val finished: Boolean = false,
     val audioError: Boolean = false,
@@ -85,16 +86,23 @@ class QuizViewModel(private val container: AppContainer) : ViewModel() {
     fun setTopic(topic: QuizTopic) {
         if (_uiState.value.started) return
         _uiState.update {
-            it.copy(topic = topic, answers = if (it.topic == topic) it.answers else emptyList())
+            it.copy(
+                topic = topic,
+                selectedAnswer = null,
+                feedback = null,
+                answers = if (it.topic == topic) it.answers else emptyList(),
+            )
         }
     }
 
     fun selectAnswer(answer: String) {
+        if (_uiState.value.feedback != null) return
         _uiState.update { it.copy(selectedAnswer = answer) }
     }
 
     fun submitAnswer() {
         val state = _uiState.value
+        if (state.feedback != null) return
         val question = state.currentQuestion ?: return
         val answer = state.selectedAnswer?.takeIf { it.isNotBlank() } ?: return
 
@@ -106,14 +114,25 @@ class QuizViewModel(private val container: AppContainer) : ViewModel() {
         }
         val isCorrect = answer == correctAnswer
         val result = QuizAnswer(question, answer, correctAnswer, isCorrect)
-        val isLast = state.currentIndex == state.questions.lastIndex
 
+        _uiState.update {
+            it.copy(
+                answers = it.answers + result,
+                feedback = result,
+            )
+        }
+    }
+
+    fun advanceQuestion() {
+        val state = _uiState.value
+        if (state.feedback == null) return
+        val isLast = state.currentIndex == state.questions.lastIndex
         _uiState.update {
             it.copy(
                 currentIndex = if (isLast) it.currentIndex else it.currentIndex + 1,
                 selectedAnswer = null,
+                feedback = null,
                 audioError = false,
-                answers = it.answers + result,
                 finished = isLast,
             )
         }
@@ -152,6 +171,7 @@ class QuizViewModel(private val container: AppContainer) : ViewModel() {
                 questions = emptyList(),
                 currentIndex = 0,
                 selectedAnswer = null,
+                feedback = null,
                 finished = false,
             )
         }

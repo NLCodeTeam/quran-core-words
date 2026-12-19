@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.qurancorewords.AppContainer
 import app.qurancorewords.domain.Direction
 import app.qurancorewords.domain.Grade
+import app.qurancorewords.domain.SrsScheduler
+import app.qurancorewords.domain.SrsState
 import app.qurancorewords.domain.WordEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,7 @@ data class StudyUiState(
     val revealed: Boolean = false,
     val direction: Direction = Direction.ARABIC_TO_RUSSIAN,
     val audioError: Boolean = false,
+    val gradeHints: Map<Grade, String> = emptyMap(),
 )
 
 class StudyViewModel(private val container: AppContainer) : ViewModel() {
@@ -66,9 +69,24 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
         val state = _uiState.value
         val id = history[state.currentIndex]
         val word = container.wordRepository.wordEntry(id)
+        val baseState = word?.progress ?: SrsState.INITIAL
+        val now = container.now()
+        val gradeHints = Grade.entries.associateWith { grade ->
+            val next = SrsScheduler.grade(baseState, grade, now)
+            if (grade == Grade.AGAIN) {
+                "${SrsScheduler.AGAIN_DELAY_MS / 60_000} мин"
+            } else {
+                formatDays(next.intervalDays)
+            }
+        }
         container.audioPlayer.stop()
         _uiState.update {
-            it.copy(currentWord = word, revealed = false, audioError = false)
+            it.copy(
+                currentWord = word,
+                revealed = false,
+                audioError = false,
+                gradeHints = gradeHints,
+            )
         }
     }
 
@@ -125,7 +143,12 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
             if (state.currentIndex >= history.lastIndex) {
                 container.audioPlayer.stop()
                 _uiState.update {
-                    it.copy(finished = true, graded = it.graded + 1, currentWord = null)
+                    it.copy(
+                        finished = true,
+                        graded = it.graded + 1,
+                        currentWord = null,
+                        gradeHints = emptyMap(),
+                    )
                 }
             } else {
                 _uiState.update { it.copy(graded = it.graded + 1, currentIndex = it.currentIndex + 1) }
@@ -137,5 +160,20 @@ class StudyViewModel(private val container: AppContainer) : ViewModel() {
 
     fun stopAudio() {
         container.audioPlayer.stop()
+    }
+
+    private fun formatDays(days: Int): String {
+        val mod100 = days % 100
+        val mod10 = days % 10
+        val word = if (mod100 in 11..14) {
+            "дней"
+        } else {
+            when (mod10) {
+                1 -> "день"
+                2, 3, 4 -> "дня"
+                else -> "дней"
+            }
+        }
+        return "$days $word"
     }
 }

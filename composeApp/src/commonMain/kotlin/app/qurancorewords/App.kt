@@ -28,6 +28,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -52,11 +55,11 @@ private data class TopLevelRoute<T : Any>(
 )
 
 private val topLevelRoutes = listOf(
-    TopLevelRoute(Home, "Главная", Icons.Filled.Home),
-    TopLevelRoute(Catalog, "Словарь", Icons.AutoMirrored.Filled.MenuBook),
-    TopLevelRoute(Names, "Имена", Icons.Filled.Star),
-    TopLevelRoute(Quiz, "Опрос", Icons.Filled.Quiz),
-    TopLevelRoute(Settings, "Настройки", Icons.Filled.Settings),
+    TopLevelRoute(HomeGraph, "Главная", Icons.Filled.Home),
+    TopLevelRoute(CatalogGraph, "Словарь", Icons.AutoMirrored.Filled.MenuBook),
+    TopLevelRoute(NamesGraph, "Имена", Icons.Filled.Star),
+    TopLevelRoute(QuizGraph, "Опрос", Icons.Filled.Quiz),
+    TopLevelRoute(SettingsGraph, "Настройки", Icons.Filled.Settings),
 )
 
 @Composable
@@ -109,7 +112,13 @@ private fun AppScaffold(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val onTopLevel = topLevelRoutes.any { currentDestination?.hasRoute(it.route::class) == true }
+    val isRootTopLevel = currentDestination.isLeafRoute(Home) ||
+        currentDestination.isLeafRoute(Catalog) ||
+        currentDestination.isLeafRoute(Names) ||
+        currentDestination.isLeafRoute(Quiz) ||
+        currentDestination.isLeafRoute(Settings)
+    val isStudy = currentDestination.isLeafRoute(Study)
+    val showPrimaryNavigation = isRootTopLevel || isStudy
     val isHome = currentDestination?.hasRoute(Home::class) != false
     val title = when {
         currentDestination?.hasRoute(Catalog::class) == true -> "Словарь"
@@ -144,7 +153,7 @@ private fun AppScaffold(container: AppContainer) {
     ) {
         val compact = maxWidth < 600.dp && !container.isTv && !container.isDesktopPlatform
         Column(Modifier.fillMaxSize()) {
-            if (!isHome && !onTopLevel) {
+            if (!isHome && !isRootTopLevel) {
                 QcwTopBar(
                     title = title,
                     onBack = {
@@ -154,12 +163,12 @@ private fun AppScaffold(container: AppContainer) {
                     },
                 )
             }
-            if (onTopLevel && compact) {
+            if (showPrimaryNavigation && compact) {
                 Box(Modifier.weight(1f)) {
                     AppNavigation(navController, container)
                 }
                 BottomBar(navController)
-            } else if (onTopLevel) {
+            } else if (showPrimaryNavigation) {
                 Row(Modifier.weight(1f)) {
                     SideRail(navController)
                     Box(Modifier.weight(1f)) {
@@ -182,7 +191,7 @@ private fun BottomBar(navController: NavHostController) {
     NavigationBar {
         topLevelRoutes.forEach { item ->
             NavigationBarItem(
-                selected = currentDestination?.hasRoute(item.route::class) == true,
+                selected = currentDestination.isInGraph(item.route),
                 onClick = { navigateTopLevel(navController, item.route) },
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(item.label, fontSize = 10.sp, maxLines = 1) },
@@ -198,7 +207,7 @@ private fun SideRail(navController: NavHostController) {
     NavigationRail {
         topLevelRoutes.forEach { item ->
             NavigationRailItem(
-                selected = currentDestination?.hasRoute(item.route::class) == true,
+                selected = currentDestination.isInGraph(item.route),
                 onClick = { navigateTopLevel(navController, item.route) },
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(item.label) },
@@ -208,32 +217,20 @@ private fun SideRail(navController: NavHostController) {
     }
 }
 
+private fun NavDestination?.isLeafRoute(route: Any): Boolean =
+    this?.hasRoute(route::class) == true
+
+private fun NavDestination?.isInGraph(route: Any): Boolean =
+    this?.hierarchy?.any { it.hasRoute(route::class) } == true
+
 private fun navigateTopLevel(navController: NavHostController, route: Any) {
-    when (route) {
-        is Home -> navController.navigate(Home) {
-            popUpTo(Home) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-        is Catalog -> navController.navigate(Catalog) {
-            popUpTo(Home) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-        is Quiz -> navController.navigate(Quiz) {
-            popUpTo(Home) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-        is Names -> navController.navigate(Names) {
-            popUpTo(Home) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-        is Settings -> navController.navigate(Settings) {
-            popUpTo(Home) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
+    if (route is HomeGraph && navController.currentDestination.isLeafRoute(Study)) {
+        navController.popBackStack(Home, inclusive = false)
+        return
+    }
+    navController.navigate(route) {
+        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

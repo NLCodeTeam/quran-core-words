@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import app.qurancorewords.ui.theme.ArabicFontFamily
@@ -72,6 +73,32 @@ fun QcwButton(
             .then(
                 if (focused) {
                     Modifier.border(3.dp, MaterialTheme.colorScheme.tertiary, shape)
+                } else {
+                    Modifier
+                }
+            ),
+        content = content,
+    )
+}
+
+/** Компактная кнопка-иконка с заметным фокусом для TV и клавиатуры. */
+@Composable
+fun QcwIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .size(52.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .then(
+                if (focused) {
+                    Modifier.border(3.dp, MaterialTheme.colorScheme.tertiary, CircleShape)
                 } else {
                     Modifier
                 }

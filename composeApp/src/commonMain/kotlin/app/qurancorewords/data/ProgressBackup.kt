@@ -27,6 +27,7 @@ data class BackupDailyStat(
 @Serializable
 data class BackupSettings(
     val sessionSize: Int,
+    val namesSessionSize: Int = 20,
     val dailyNewLimit: Int,
     val direction: Direction,
     val theme: ThemeMode,
@@ -62,6 +63,7 @@ class BackupService(
                 learnedNames = namesRepository.learnedIds.first().sorted(),
                 settings = BackupSettings(
                     sessionSize = settings.sessionSize,
+                    namesSessionSize = settings.namesSessionSize,
                     dailyNewLimit = settings.dailyNewLimit,
                     direction = settings.direction,
                     theme = settings.theme,

@@ -38,7 +38,7 @@ fun HomeScreen(
 ) {
     val viewModel = androidx.lifecycle.viewmodel.compose.viewModel { HomeViewModel(container) }
     val state by viewModel.uiState.collectAsState()
-    val progress = if (state.total > 0) state.learned.toFloat() / state.total else 0f
+    val progress = if (state.setSize > 0) state.setStarted.toFloat() / state.setSize else 0f
     val percent = (progress * 100).roundToInt()
 
     Column(
@@ -55,17 +55,24 @@ fun HomeScreen(
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
         )
+        Text(
+            text = "Изучайте Коран по небольшим наборам",
+            modifier = Modifier.padding(top = 4.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
         Card(
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Прогресс обучения", style = MaterialTheme.typography.titleMedium)
+                    Text("Текущий набор", style = MaterialTheme.typography.titleMedium)
                     Text(
                         text = "$percent%",
                         style = MaterialTheme.typography.titleLarge,
@@ -74,8 +81,15 @@ fun HomeScreen(
                     )
                 }
                 Text(
-                    text = "Изучено ${state.learned} из ${state.total}",
-                    modifier = Modifier.padding(top = 8.dp),
+                    text = "Набор ${state.setNumber}",
+                    modifier = Modifier.padding(top = 12.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Слова ${state.setRange}",
+                    modifier = Modifier.padding(top = 2.dp),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 LinearProgressIndicator(
@@ -85,20 +99,10 @@ fun HomeScreen(
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     strokeCap = StrokeCap.Round,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    HomeStat("Новые", state.newCount, Modifier.weight(1f))
-                    HomeStat("Изучаемые", state.learning, Modifier.weight(1f))
-                    HomeStat("Повторение", state.dueCount, Modifier.weight(1f))
-                }
                 Text(
-                    text = "Сегодня новых слов: ${state.newIntroducedToday} из ${state.dailyNewLimit}",
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    text = "Начато ${state.setStarted} из ${state.setSize} слов",
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodyLarge,
                 )
             }
         }
@@ -113,7 +117,12 @@ fun HomeScreen(
                     requestFocus = container.isTv || container.isDesktopPlatform,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Обучение", fontSize = 18.sp, textAlign = TextAlign.Center, maxLines = 1)
+                    Text(
+                        text = if (state.setStarted == 0) "Начать" else "Далее",
+                        fontSize = 18.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
                 }
             }
             QcwButton(
@@ -122,6 +131,27 @@ fun HomeScreen(
             ) {
                 Text("Опрос", fontSize = 20.sp, textAlign = TextAlign.Center)
             }
+        }
+        Text(
+            text = "Новые: ${state.setNew} • Изучаемые: ${state.setLearning} • Выучено: ${state.setLearned}",
+            modifier = Modifier.padding(top = 12.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = "К повторению: ${state.dueCount} • Сегодня: ${state.newIntroducedToday}/${state.dailyNewLimit} • Всего начато: ${state.started}/${state.total}",
+            modifier = Modifier.padding(top = 4.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (state.allSetsCompleted) {
+            Text(
+                text = "Все наборы завершены",
+                modifier = Modifier.padding(top = 16.dp),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
         QcwButton(
             onClick = onOpenStatistics,
@@ -135,23 +165,5 @@ fun HomeScreen(
         ) {
             Text("Карточки и прогресс", fontSize = 18.sp)
         }
-    }
-}
-
-@Composable
-private fun HomeStat(label: String, value: Int, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value.toString(),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = label,
-            modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-        )
     }
 }

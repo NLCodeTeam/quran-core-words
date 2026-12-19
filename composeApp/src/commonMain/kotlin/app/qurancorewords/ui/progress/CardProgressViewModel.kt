@@ -32,6 +32,7 @@ data class SessionCardItem(
 ) {
     val learned: Int = words.count { it.status == WordStatus.LEARNED }
     val learning: Int = words.count { it.status == WordStatus.LEARNING }
+    val fresh: Int = words.count { it.status == WordStatus.NEW }
     val progress: Float = if (words.isEmpty()) 0f else learned.toFloat() / words.size
 }
 
@@ -72,10 +73,14 @@ class CardProgressViewModel(private val container: AppContainer) : ViewModel() {
                 )
             }
         }
+        val selectedSize = when (selectedGroup) {
+            ProgressGroup.WORDS -> settings.sessionSize
+            ProgressGroup.NAMES -> settings.namesSessionSize
+        }
         CardProgressUiState(
             group = selectedGroup,
-            sessionSize = settings.sessionSize,
-            cards = wordsWithProgress.chunked(settings.sessionSize).mapIndexed { index, chunk ->
+            sessionSize = selectedSize,
+            cards = wordsWithProgress.chunked(selectedSize).mapIndexed { index, chunk ->
                 SessionCardItem(index = index, words = chunk)
             },
         )

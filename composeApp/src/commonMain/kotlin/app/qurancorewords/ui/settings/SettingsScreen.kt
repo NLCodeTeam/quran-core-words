@@ -54,11 +54,22 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp),
     ) {
-        OptionGroup("Размер сессии") {
+        OptionGroup("Слов в наборе") {
             listOf(10, 20, 30, 50).forEach { size ->
                 FilterChip(
                     selected = settings.sessionSize == size,
                     onClick = { viewModel.setSessionSize(size) },
+                    label = { Text("$size") },
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+            }
+        }
+
+        OptionGroup("Имён Аллаха в наборе") {
+            listOf(10, 20, 30, 50).forEach { size ->
+                FilterChip(
+                    selected = settings.namesSessionSize == size,
+                    onClick = { viewModel.setNamesSessionSize(size) },
                     label = { Text("$size") },
                     modifier = Modifier.padding(end = 8.dp),
                 )

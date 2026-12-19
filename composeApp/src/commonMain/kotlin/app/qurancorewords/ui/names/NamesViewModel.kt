@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.qurancorewords.AppContainer
 import app.qurancorewords.domain.NameOfAllah
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -18,6 +19,7 @@ enum class NamesMode {
 data class NamesUiState(
     val loading: Boolean = true,
     val names: List<NameOfAllah> = emptyList(),
+    val sessionSize: Int = 20,
     val learnedIds: Set<Int> = emptySet(),
     val currentIndex: Int = 0,
     val revealed: Boolean = false,
@@ -25,6 +27,8 @@ data class NamesUiState(
     val finished: Boolean = false,
 ) {
     val currentName: NameOfAllah? = names.getOrNull(currentIndex)
+    val sessionStart: Int = if (names.isEmpty()) 0 else (currentIndex / sessionSize) * sessionSize
+    val sessionEnd: Int = minOf(sessionStart + sessionSize - 1, names.lastIndex)
 }
 
 class NamesViewModel(container: AppContainer) : ViewModel() {
@@ -35,7 +39,8 @@ class NamesViewModel(container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch {
             val names = repository.names()
-            _uiState.update { it.copy(loading = false, names = names) }
+            val namesSessionSize = container.settingsRepository.settings.first().namesSessionSize
+            _uiState.update { it.copy(loading = false, names = names, sessionSize = namesSessionSize) }
         }
         viewModelScope.launch {
             repository.learnedIds.collect { learned ->
@@ -69,7 +74,7 @@ class NamesViewModel(container: AppContainer) : ViewModel() {
         if (markLearned) {
             viewModelScope.launch { repository.setLearned(current.id, true) }
         }
-        if (state.currentIndex >= state.names.lastIndex) {
+        if (state.currentIndex >= state.sessionEnd) {
             _uiState.update { it.copy(finished = true) }
         } else {
             _uiState.update { it.copy(currentIndex = it.currentIndex + 1, revealed = false) }
@@ -78,7 +83,7 @@ class NamesViewModel(container: AppContainer) : ViewModel() {
 
     fun restart() {
         _uiState.update {
-            it.copy(currentIndex = 0, revealed = false, finished = false, mode = NamesMode.STUDY)
+            it.copy(currentIndex = it.sessionStart, revealed = false, finished = false, mode = NamesMode.STUDY)
         }
     }
 }

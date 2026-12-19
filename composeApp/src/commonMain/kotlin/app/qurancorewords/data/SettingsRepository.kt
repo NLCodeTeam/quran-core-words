@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.map
 
 data class AppSettings(
     val sessionSize: Int = 20,
+    val namesSessionSize: Int = 20,
     val dailyNewLimit: Int = 10,
     val direction: Direction = Direction.ARABIC_TO_RUSSIAN,
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -27,6 +28,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     private object Keys {
         val sessionSize = intPreferencesKey("sessionSize")
+        val namesSessionSize = intPreferencesKey("namesSessionSize")
         val dailyNewLimit = intPreferencesKey("dailyNewLimit")
         val direction = stringPreferencesKey("direction")
         val theme = stringPreferencesKey("theme")
@@ -41,6 +43,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         .map { prefs ->
             AppSettings(
                 sessionSize = prefs[Keys.sessionSize] ?: 20,
+                namesSessionSize = prefs[Keys.namesSessionSize] ?: 20,
                 dailyNewLimit = prefs[Keys.dailyNewLimit] ?: 10,
                 direction = prefs[Keys.direction]?.let {
                     runCatching { Direction.valueOf(it) }.getOrNull()
@@ -57,6 +60,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setSessionSize(value: Int) {
         dataStore.edit { it[Keys.sessionSize] = value }
+    }
+
+    suspend fun setNamesSessionSize(value: Int) {
+        dataStore.edit { it[Keys.namesSessionSize] = value }
     }
 
     suspend fun setDailyNewLimit(value: Int) {
@@ -89,6 +96,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun restoreStudySettings(settings: BackupSettings) {
         dataStore.edit {
             it[Keys.sessionSize] = settings.sessionSize
+            it[Keys.namesSessionSize] = settings.namesSessionSize
             it[Keys.dailyNewLimit] = settings.dailyNewLimit
             it[Keys.direction] = settings.direction.name
             it[Keys.theme] = settings.theme.name

@@ -234,7 +234,7 @@ private fun NamesFinished(onRestart: () -> Unit, onCatalog: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("Все 99 имён просмотрены", style = MaterialTheme.typography.headlineSmall)
+        Text("Набор завершён", style = MaterialTheme.typography.headlineSmall)
         QcwButton(
             onClick = onCatalog,
             modifier = Modifier.fillMaxWidth().padding(top = 24.dp),

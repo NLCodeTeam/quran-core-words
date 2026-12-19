@@ -24,6 +24,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.settingsRepository.setSessionSize(value) }
     }
 
+    fun setNamesSessionSize(value: Int) {
+        viewModelScope.launch { container.settingsRepository.setNamesSessionSize(value) }
+    }
+
     fun setDailyNewLimit(value: Int) {
         viewModelScope.launch { container.settingsRepository.setDailyNewLimit(value) }
     }

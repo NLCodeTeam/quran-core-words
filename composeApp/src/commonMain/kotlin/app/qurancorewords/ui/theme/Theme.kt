@@ -40,6 +40,16 @@ private val LightColors = lightColorScheme(
     surfaceContainerHigh = Color(0xFFEDE7DB),
     surfaceContainerHighest = Color(0xFFE7E1D5),
     outline = Color(0xFF6B7064),
+    outlineVariant = Color(0xFFC5C9BB),
+    inverseSurface = Color(0xFF32362E),
+    inverseOnSurface = Color(0xFFF2F1E9),
+    inversePrimary = Color(0xFFA8D5A2),
+    surfaceTint = Color(0xFF1B5E20),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    scrim = Color(0xFF000000),
 )
 
 private val DarkColors = darkColorScheme(
@@ -69,6 +79,16 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHigh = Color(0xFF272C23),
     surfaceContainerHighest = Color(0xFF32372D),
     outline = Color(0xFF8E9586),
+    outlineVariant = Color(0xFF444A3F),
+    inverseSurface = Color(0xFFE3E6DC),
+    inverseOnSurface = Color(0xFF2E312A),
+    inversePrimary = Color(0xFF1B5E20),
+    surfaceTint = Color(0xFFA8D5A2),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    scrim = Color(0xFF000000),
 )
 
 val ArabicFontFamily: FontFamily
